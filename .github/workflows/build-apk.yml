@@ -1,0 +1,44 @@
+name: Build Dungeon Descent APK
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.9
+
+      - name: Fetch Bundled Editorial Fonts (OFL)
+        run: |
+          mkdir -p app/src/main/res/font
+          curl -fsSL "https://raw.githubusercontent.com/google/fonts/main/ofl/ebgaramond/EBGaramond%5Bwght%5D.ttf" -o app/src/main/res/font/eb_garamond.ttf
+          curl -fsSL "https://raw.githubusercontent.com/google/fonts/main/ofl/jetbrainsmono/JetBrainsMono%5Bwght%5D.ttf" -o app/src/main/res/font/jetbrains_mono.ttf
+          curl -fsSL "https://raw.githubusercontent.com/google/fonts/main/ofl/inter/Inter%5Bopsz%2Cwght%5D.ttf" -o app/src/main/res/font/inter_var.ttf
+
+      - name: Build Debug APK
+        run: gradle assembleDebug -PbuildNumber=${{ github.run_number }} --stacktrace
+
+      - name: Name Versioned APK
+        run: |
+          mkdir -p dist
+          cp app/build/outputs/apk/debug/app-debug.apk "dist/DungeonDescent-v1.0-b${{ github.run_number }}.apk"
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: DungeonDescent-v1.0-b${{ github.run_number }}
+          path: dist/DungeonDescent-v1.0-b${{ github.run_number }}.apk
