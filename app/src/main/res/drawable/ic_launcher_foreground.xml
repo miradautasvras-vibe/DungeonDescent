@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Pointed gothic archway descending into stone steps -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#C8A97E"
+        android:strokeWidth="2.8"
+        android:pathData="M34,78 L34,50 Q34,30 54,22 Q74,30 74,50 L74,78" />
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#8E7657"
+        android:strokeWidth="1.8"
+        android:pathData="M41,78 L41,52 Q41,37 54,31 Q67,37 67,52 L67,78" />
+    <!-- Descending stair lines -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#C8A97E"
+        android:strokeWidth="2.0"
+        android:pathData="M43,62 L65,62 M40,69 L68,69 M36,76 L72,76" />
+    <!-- Candle spark -->
+    <path
+        android:fillColor="#E5D5B8"
+        android:pathData="M54,43 L56.5,48 L54,53 L51.5,48 Z" />
+</vector>
