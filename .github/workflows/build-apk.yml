@@ -35,10 +35,10 @@ jobs:
       - name: Name Versioned APK
         run: |
           mkdir -p dist
-          cp app/build/outputs/apk/debug/app-debug.apk "dist/DungeonDescent-v1.0-b${{ github.run_number }}.apk"
+          cp app/build/outputs/apk/debug/app-debug.apk "dist/DungeonDescent-v1.1-b${{ github.run_number }}.apk"
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: DungeonDescent-v1.0-b${{ github.run_number }}
-          path: dist/DungeonDescent-v1.0-b${{ github.run_number }}.apk
+          name: DungeonDescent-v1.1-b${{ github.run_number }}
+          path: dist/DungeonDescent-v1.1-b${{ github.run_number }}.apk
