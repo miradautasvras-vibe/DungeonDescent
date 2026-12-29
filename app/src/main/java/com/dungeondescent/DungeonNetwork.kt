@@ -470,6 +470,43 @@ object DungeonNetwork {
             emptyList()
         }
 
+        // Discogs artist fallback when MusicBrainz returns sparse or empty results
+        val discogsMatches = if (localMatches.size + mbMatches.size < 4) {
+            withContext(Dispatchers.IO) {
+                try {
+                    val enc = URLEncoder.encode(clean, "UTF-8")
+                    val auth = discogsToken.trim().takeIf { it.isNotBlank() }?.let { "Discogs token=$it" }
+                    val raw = httpGetString(
+                        "https://api.discogs.com/database/search?q=$enc&type=artist&per_page=10",
+                        authHeader = auth
+                    )
+                    val results = JSONObject(raw).optJSONArray("results") ?: return@withContext emptyList()
+                    val out = mutableListOf<ArtistSearchItem>()
+                    for (i in 0 until results.length()) {
+                        val obj = results.getJSONObject(i)
+                        val name = obj.cleanString("title")
+                        if (name.isBlank()) continue
+                        out.add(
+                            ArtistSearchItem(
+                                id = "discogs:${obj.optLong("id")}",
+                                name = name,
+                                type = "Discogs Artist",
+                                country = "",
+                                years = "",
+                                disambiguation = "Indexed on Discogs",
+                                tags = listOf("Discogs")
+                            )
+                        )
+                    }
+                    out
+                } catch (_: Exception) {
+                    emptyList()
+                }
+            }
+        } else {
+            emptyList()
+        }
+
         val combined = mutableListOf<ArtistSearchItem>()
         val seen = mutableSetOf<String>()
         for (local in localMatches) {
@@ -481,6 +518,12 @@ object DungeonNetwork {
             if (mb.name.lowercase() !in seen) {
                 combined.add(mb)
                 seen.add(mb.name.lowercase())
+            }
+        }
+        for (dc in discogsMatches) {
+            if (dc.name.lowercase() !in seen) {
+                combined.add(dc)
+                seen.add(dc.name.lowercase())
             }
         }
         return combined
@@ -591,12 +634,12 @@ object DungeonNetwork {
         }
 
     suspend fun resolveArtistProfile(mbidOrLocal: String?, artistName: String): ArtistFullProfile {
-        val cacheKey = (mbidOrLocal?.takeIf { it.isNotBlank() && !it.startsWith("local:") }
+        val cacheKey = (mbidOrLocal?.takeIf { it.isNotBlank() && !it.startsWith("local:") && !it.startsWith("discogs:") }
             ?: "name:${artistName.lowercase()}")
         profileCache.get(cacheKey)?.let { return it }
 
         val curated = DungeonAtlas.findCuratedArtist(artistName)
-        var resolvedMbid = mbidOrLocal?.takeIf { it.isNotBlank() && !it.startsWith("local:") }
+        var resolvedMbid = mbidOrLocal?.takeIf { it.isNotBlank() && !it.startsWith("local:") && !it.startsWith("discogs:") }
 
         if (resolvedMbid == null) {
             resolvedMbid = try {
@@ -619,7 +662,7 @@ object DungeonNetwork {
         }
 
         // 1. MusicBrainz primary fetch (if available)
-        var baseProfile = if (resolvedMbid != null) {
+        val baseProfile = if (resolvedMbid != null) {
             try {
                 fetchMusicBrainzProfile(resolvedMbid, curated)
             } catch (_: Exception) {
@@ -644,7 +687,7 @@ object DungeonNetwork {
 
         // 3. Last.fm enrichment (if user set an optional key)
         var bio = baseProfile.bio
-        var related = baseProfile.relatedArtists.toMutableList()
+        val related = baseProfile.relatedArtists.toMutableList()
         if (lastFmApiKey.isNotBlank()) {
             val (lfmBio, lfmAlbums, lfmSimilar) = fetchLastFmEnrichment(baseProfile.name)
             if (bio.isBlank() && lfmBio.isNotBlank()) bio = lfmBio
