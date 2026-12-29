@@ -112,9 +112,6 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 import java.net.URLEncoder
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 import java.util.UUID
 
 private val ParchmentInk = Color(0xFFECE6D9)
@@ -888,6 +885,26 @@ private fun DescentHomeScreen(
             if (isSearching) {
                 item { Box(modifier = Modifier.fillMaxWidth().padding(28.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = atmo.accent, strokeWidth = 1.5.dp, modifier = Modifier.size(24.dp)) } }
             } else {
+                val hasExactMatch = searchResults.any { it.name.equals(seedQuery.trim(), ignoreCase = true) }
+                if (!hasExactMatch && seedQuery.isNotBlank()) {
+                    item(key = "direct_dossier") {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { onSelectArtist(null, seedQuery.trim()) }
+                                .padding(horizontal = 20.dp, vertical = 14.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text("OPEN DIRECT DOSSIER", fontFamily = MonoFont, fontSize = 10.sp, letterSpacing = 1.2.sp, color = atmo.accent)
+                                Text(seedQuery.trim(), fontFamily = SerifFont, fontSize = 21.sp, color = ParchmentInk)
+                                Text("Bypass search · runs Discogs, Bandcamp & Codex lookup", fontFamily = SansFont, fontSize = 12.sp, color = MutedInk)
+                            }
+                            Text("→", fontFamily = MonoFont, fontSize = 14.sp, color = atmo.accent)
+                        }
+                        HorizontalDivider(color = Hairline, modifier = Modifier.padding(horizontal = 20.dp))
+                    }
+                }
                 items(searchResults, key = { it.id }) { item ->
                     Row(modifier = Modifier.fillMaxWidth().clickable { onSelectArtist(item.id, item.name) }.padding(horizontal = 20.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(modifier = Modifier.weight(1f)) {
